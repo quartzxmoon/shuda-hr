@@ -75,6 +75,9 @@ export default async function EmployeePage({ params, searchParams }: { params: P
       position: str(fd, 'position') || null, department: str(fd, 'department') || null, worker_type: str(fd, 'worker_type'), pay_type: str(fd, 'pay_type'),
       hire_date: str(fd, 'hire_date') || null, status: str(fd, 'status'), termination_date: str(fd, 'termination_date') || null,
       scheduled_day_hours: str(fd, 'day_hours') ? Number(str(fd, 'day_hours')) : null,
+      schedule_role: str(fd, 'schedule_role') || 'rep', std_start: str(fd, 'std_start') || null,
+      std_days: fd.getAll('std_days').map(Number).filter((n) => n >= 1 && n <= 7), target_hours: str(fd, 'target_hours') ? Number(str(fd, 'target_hours')) : null,
+      flsa_status: str(fd, 'flsa_status') || 'unreviewed', ot_pay_eligible: fd.get('ot_pay_eligible') === 'on',
     }).eq('id', id);
     if (error) go(here, 'e', error.message); go(here, 'm', 'Profile saved.');
   }
@@ -198,6 +201,14 @@ export default async function EmployeePage({ params, searchParams }: { params: P
         <div><label>Status</label><select name="status" defaultValue={emp.status}><option>active</option><option>on_leave</option><option>inactive</option><option>terminated</option></select></div>
         <div><label>Termination date</label><input type="date" name="termination_date" defaultValue={emp.termination_date ?? ''} /></div>
         <div><label>Scheduled hours per day</label><input name="day_hours" type="number" step="0.25" defaultValue={emp.scheduled_day_hours ?? ''} placeholder="policy default" /></div></div>
+      <h2 style={{ marginTop: 14 }}>Scheduling and labor compliance</h2>
+      <div className="row"><div><label>Schedule role (Saturday cap)</label><select name="schedule_role" defaultValue={emp.schedule_role ?? 'rep'}><option value="rep">Rep</option><option value="team_lead">Team lead</option><option value="supervisor">Supervisor</option><option value="manager">Manager</option></select></div>
+        <div><label>Standard start time</label><input type="time" name="std_start" defaultValue={emp.std_start?.slice(0, 5) ?? ''} /></div>
+        <div><label>Target weekly hours</label><input name="target_hours" type="number" step="0.5" defaultValue={emp.target_hours ?? ''} placeholder="policy default (40)" /></div></div>
+      <label>Standard work days</label><div className="row" style={{ gap: 14 }}>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => (<label key={d} style={{ display: 'flex', gap: 5, alignItems: 'center', margin: 0 }}><input type="checkbox" name="std_days" value={i + 1} defaultChecked={(emp.std_days ?? [1, 2, 3, 4, 5]).includes(i + 1)} />{d}</label>))}</div>
+      <div className="row"><div><label>FLSA classification (record only after review)</label><select name="flsa_status" defaultValue={emp.flsa_status ?? 'unreviewed'}><option value="unreviewed">Not yet reviewed</option><option value="nonexempt">Non-exempt (overtime eligible)</option><option value="exempt">Exempt (reviewed)</option></select></div>
+        <div style={{ flex: 2 }}><label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="ot_pay_eligible" defaultChecked={emp.ot_pay_eligible} /> Pay overtime for this employee (salaried option)</label></div></div>
+      <p className="small muted">Salaried does not automatically mean exempt. Leave classification as not reviewed until you have confirmed it (verification required).</p>
       <div style={{ marginTop: 10 }}><button>Save profile</button></div></form></div>
   </>);
 }

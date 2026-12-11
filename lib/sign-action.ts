@@ -21,3 +21,11 @@ export async function signAction(fd: FormData) {
   if (error) go(`${back}/${id}`, 'e', error.message);
   go(back, 'm', 'Signed. A tamper-evident record (time, IP, document hash) was saved.');
 }
+
+export async function declineAction(fd: FormData) {
+  const id = String(fd.get('id')); const back = String(fd.get('back'));
+  const s = await sb();
+  const { error } = await s.rpc('decline_signature', { p_id: id, p_statement: String(fd.get('statement') ?? '').slice(0, 1500) });
+  if (error) go(`${back}/${id}`, 'e', error.message);
+  go(back, 'm', 'Your refusal to sign was recorded with the date and time, along with any statement you wrote. It does not prevent you from sending a written response or an appeal.');
+}

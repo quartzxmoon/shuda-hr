@@ -1,6 +1,7 @@
 import { requireEmployee } from '@/lib/auth';
 import { Msg, Pill, go } from '@/components/ui';
-import { STATUS_LABEL, fmtDate, str, todayET } from '@/lib/util';
+import { Ring } from '@/components/viz';
+import { STATUS_LABEL, daysBetween, fmtDate, str, todayET } from '@/lib/util';
 
 export default async function MyAttendance({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const { s, emp } = await requireEmployee(); const q = await searchParams;
@@ -22,6 +23,11 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
     if (error) go('/me/attendance', 'e', error.message); go('/me/attendance', 'm', 'Note uploaded. Management has been alerted to review it.'); }
 
   return (<><h1>Attendance and excuse notes</h1><p className="sub">Points expire automatically 6 months after the incident (per current policy). Excuse notes are due within 3 working days of an absence, otherwise the day is marked unexcused with 1 point.</p><Msg q={q} />
+    {(inc ?? []).filter((i: any) => i.status === 'pending_note').length > 0 && <div className="grid g3">{(inc ?? []).filter((i: any) => i.status === 'pending_note').map((i: any) => { const left = Math.max(0, daysBetween(todayET(), i.note_due_date)); const col = left <= 1 ? 'var(--red)' : left === 2 ? 'var(--yellow)' : 'var(--green)'; return (
+      <div key={i.id} className="card" style={{ textAlign: 'center' }}><h2>Note due for {fmtDate(i.incident_date)}</h2>
+        <Ring value={left} max={3} size={130} color={col} big={String(left)} small={left === 1 ? 'day left' : 'days left'} />
+        <p className="small muted" style={{ margin: '8px 0' }}>{left === 0 ? 'Due today. ' : ''}Upload by {fmtDate(i.note_due_date)} or this day becomes unexcused (1 point).</p>
+        <form action={upload}><input type="hidden" name="incident" value={i.id} /><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.heic" required /><button className="sm" style={{ marginTop: 6 }}>Upload note</button></form></div>); })}</div>}
     <div className="card"><h2>Report an absence</h2><form action={report}><div className="row"><div><label>Date missed</label><input type="date" name="date" max={todayET()} required /></div><div style={{ flex: 3 }}><label>Reason (optional, do not include medical details)</label><input name="reason" /></div><div><button>Report</button></div></div></form></div>
     <div className="card"><h2>My history</h2><table><thead><tr><th>Date</th><th>Code</th><th>Points</th><th>Points expire</th><th>Status</th><th>Note</th></tr></thead><tbody>
       {(inc ?? []).map((i: any) => { const ns = noteOf(i.id); const canUpload = ['pending_note', 'note_submitted'].includes(i.status) || (i.status === 'assessed' && i.code === 'ABS-UNX'); return (

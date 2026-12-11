@@ -76,6 +76,13 @@ export async function POST(req: NextRequest) {
   if (!message) return NextResponse.json({ error: 'Empty message.' }, { status: 400 });
   const { s, emp } = c;
 
+  // cost and abuse guard: per-employee limits (counted from stored messages, so they hold across server instances)
+  const since = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  const [{ count: lastHour }, { count: lastDay }] = await Promise.all([
+    s.from('jobot_messages').select('id', { count: 'exact', head: true }).eq('employee_id', emp.id).eq('role', 'user').gt('created_at', since(1)),
+    s.from('jobot_messages').select('id', { count: 'exact', head: true }).eq('employee_id', emp.id).eq('role', 'user').gt('created_at', since(24))]);
+  if ((lastHour ?? 0) >= 30 || (lastDay ?? 0) >= 120) return NextResponse.json({ reply: 'You have reached the message limit for now. Please try again later, or use the menu options.' });
+
   const { data: hist } = await s.from('jobot_messages').select('role,content').eq('employee_id', emp.id).order('created_at', { ascending: false }).limit(16);
   const history = (hist ?? []).reverse();
   await s.from('jobot_messages').insert({ employee_id: emp.id, role: 'user', content: message });

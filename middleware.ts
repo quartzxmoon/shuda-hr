@@ -2,13 +2,14 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function middleware(req: NextRequest) {
-  let res = NextResponse.next({ request: req });
+  const rh = new Headers(req.headers); rh.set('x-pathname', req.nextUrl.pathname);
+  let res = NextResponse.next({ request: { headers: rh } });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (list) => {
         list.forEach(({ name, value }) => req.cookies.set(name, value));
-        res = NextResponse.next({ request: req });
+        res = NextResponse.next({ request: { headers: rh } });
         list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
       },
     },
@@ -22,4 +23,4 @@ export async function middleware(req: NextRequest) {
   }
   return res;
 }
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|logo.svg).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|logo.svg|logo-light.svg).*)'] };
